@@ -56,6 +56,41 @@
   </main>
 
   <button type="button" id="anadir" class="mas">+ Añadir</button>
+  <dialog id="ficha" class="ficha" aria-labelledby="ficha-titulo">
+    <form method="dialog" id="ficha-form" novalidate>
+      <h2 id="ficha-titulo">El lugar</h2>
+      <div class="vista-foto"></div>
+      <button type="button" id="f-foto-boton" class="boton-chico">Foto del vaso</button>
+      <input type="file" id="f-foto" accept="image/*" hidden>
+      <label for="f-nombre">Nombre</label>
+      <input id="f-nombre" autocomplete="off">
+      <label for="f-pueblo">Pueblo</label>
+      <input id="f-pueblo" autocomplete="off">
+      <label for="f-pidio">Qué pediste</label>
+      <input id="f-pidio" autocomplete="off">
+      <div class="dos">
+        <div><label for="f-precio">Precio</label><input id="f-precio" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+        <div><label for="f-posicion">Posición</label><input id="f-posicion" type="number" inputmode="numeric" min="1"></div>
+      </div>
+      <label for="f-fecha">Cuándo lo probaste</label>
+      <input id="f-fecha" type="date">
+      <label for="f-nota">Nota</label>
+      <textarea id="f-nota" rows="3"></textarea>
+      <p class="error" id="ficha-error" aria-live="polite"></p>
+      <div class="botones">
+        <button type="button" id="f-cancelar" class="boton-chico">Cancelar</button>
+        <button type="button" id="f-guardar" class="boton-verde">Guardar</button>
+      </div>
+      <div class="zona-borrar">
+        <button type="button" id="f-borrar" class="boton-borrar">Borrar este lugar</button>
+        <div id="f-confirmar" class="confirmar" hidden>
+          <p>¿Borrar este lugar?</p>
+          <button type="button" id="f-no" class="boton-chico">No</button>
+          <button type="button" id="f-si" class="boton-borrar lleno">Sí, borrar</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
   <div id="fantasma" class="fantasma" hidden aria-hidden="true"></div>
 </body>
 </html>

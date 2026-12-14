@@ -1,5 +1,7 @@
 // La pantalla: une el modelo, el teléfono y la nube. La lógica vive en los otros módulos.
-import { visibles, mueve, flecha } from "./lugares.js";
+import { visibles, mueve, anade, borra, flecha } from "./lugares.js";
+import { parsePrecio } from "./dinero.js";
+import { achicaFoto } from "./foto.js";
 import { mezcla } from "./mezcla.js";
 import { creaCola, sincroniza } from "./cola.js";
 import { leeConexion } from "./conexion.js";
@@ -310,6 +312,123 @@ document.addEventListener("click", (e) => {
   if (ignorarClic) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 
+// ── La ficha ───────────────────────────────────────────────────────────────
+
+const dialogo = $("#ficha");
+let enFicha = null; // { id: string|null, fotoNueva: string|null }
+const campo = (n) => $("#f-" + n);
+const precioEnTexto = (c) => (c == null ? "" : (c / 100).toFixed(2));
+
+async function muestraFotoEnFicha(clave) {
+  const vista = dialogo.querySelector(".vista-foto");
+  const blob = clave ? await fotos.lee(clave).catch(() => null) : null;
+  if (blob) {
+    vista.innerHTML = `<img alt="Foto del vaso">`;
+    vista.querySelector("img").src = URL.createObjectURL(blob);
+  } else {
+    vista.innerHTML = vasoSVG();
+  }
+}
+
+function abreFicha(id) {
+  const vis = visibles(lugares);
+  const l = id ? lugares.find((x) => x.id === id) : null;
+  enFicha = { id: l?.id ?? null, fotoNueva: null };
+  $("#ficha-titulo").textContent = l ? "El lugar" : "Un lugar nuevo";
+  campo("nombre").value = l?.nombre ?? "";
+  campo("pueblo").value = l?.pueblo ?? "";
+  campo("pidio").value = l?.pidio ?? "";
+  campo("precio").value = precioEnTexto(l?.precio);
+  campo("precio").removeAttribute("aria-invalid");
+  campo("nota").value = l?.nota ?? "";
+  campo("fecha").value = l?.fecha ?? "";
+  campo("posicion").value = String(l ? l.posicion : Math.max(vis.length, 1));
+  campo("posicion").max = String(l ? vis.length : vis.length + 1);
+  $("#ficha-error").textContent = "";
+  $("#f-borrar").hidden = !l;
+  $("#f-confirmar").hidden = true;
+  muestraFotoEnFicha(l?.fotoLocal);
+  dialogo.showModal();
+  dialogo.scrollTop = 0;
+}
+
+function cierraFicha() {
+  enFicha = null;
+  dialogo.close();
+}
+
+function guardaFicha() {
+  const error = $("#ficha-error");
+  const nombre = campo("nombre").value.trim();
+  if (!nombre) { error.textContent = "Ponle nombre al lugar."; campo("nombre").focus(); return; }
+  const precio = parsePrecio(campo("precio").value);
+  if (Number.isNaN(precio)) {
+    campo("precio").setAttribute("aria-invalid", "true");
+    error.textContent = "Ese precio no se entiende. Escríbelo así: 6.50";
+    campo("precio").focus();
+    return;
+  }
+  campo("precio").removeAttribute("aria-invalid");
+  const datos = {
+    nombre, precio,
+    pueblo: campo("pueblo").value.trim(),
+    pidio: campo("pidio").value.trim(),
+    nota: campo("nota").value.trim(),
+    fecha: campo("fecha").value || null,
+  };
+  const { id, fotoNueva } = enFicha;
+  if (fotoNueva) datos.fotoLocal = fotoNueva;
+  const posicion = Math.round(Number(campo("posicion").value));
+  let nuevos, lugarId = id;
+  if (!id) {
+    const antes = new Set(lugares.map((l) => l.id));
+    nuevos = anade(lugares, datos, posicion || undefined);
+    lugarId = nuevos.find((l) => !antes.has(l.id)).id;
+  } else {
+    const l = lugares.find((x) => x.id === id);
+    const cambio = Object.keys(datos).some((k) => datos[k] !== l[k]);
+    nuevos = cambio ? lugares.map((x) => (x.id === id ? { ...x, ...datos, modificado: new Date().toISOString() } : x)) : lugares;
+    if (posicion && posicion !== l.posicion) nuevos = mueve(nuevos, id, posicion);
+  }
+  cierraFicha();
+  if (nuevos !== lugares) aplica(nuevos);
+  if (fotoNueva) { cola.pon({ tipo: "foto", lugarId, fotoLocal: fotoNueva }); pintaEstado(); programaSincronizar(); }
+}
+
+$("#f-guardar").addEventListener("click", guardaFicha);
+$("#f-cancelar").addEventListener("click", cierraFicha);
+dialogo.addEventListener("cancel", () => { enFicha = null; });
+$("#f-foto-boton").addEventListener("click", () => campo("foto").click());
+campo("foto").addEventListener("change", async () => {
+  const archivo = campo("foto").files[0];
+  campo("foto").value = "";
+  if (!archivo || !enFicha) return;
+  const ficha = enFicha;
+  try {
+    const clave = await fotos.pon(await achicaFoto(archivo));
+    if (enFicha !== ficha) return;
+    ficha.fotoNueva = clave;
+    await muestraFotoEnFicha(clave);
+    $("#ficha-error").textContent = "";
+  } catch {
+    $("#ficha-error").textContent = "No se pudo leer esa foto. Prueba con otra.";
+  }
+});
+$("#f-borrar").addEventListener("click", () => { $("#f-borrar").hidden = true; $("#f-confirmar").hidden = false; $("#f-no").focus(); });
+$("#f-no").addEventListener("click", () => { $("#f-confirmar").hidden = true; $("#f-borrar").hidden = false; });
+$("#f-si").addEventListener("click", () => {
+  const { id } = enFicha;
+  cierraFicha();
+  aplica(borra(lugares, id));
+});
+
+document.addEventListener("click", (e) => {
+  const boton = e.target.closest?.(".lugar");
+  const item = boton && itemDe(boton);
+  if (item) abreFicha(item.dataset.id);
+});
+$("#anadir").addEventListener("click", () => abreFicha(null));
+
 // ── Arranque ───────────────────────────────────────────────────────────────
 
 $("#colinas").innerHTML = colinasSVG();
@@ -321,4 +440,3 @@ addEventListener("online", () => sincronizar());
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sincronizar(); });
 sincronizar();
 
-export { lugares, pinta, sincronizar, fotos, cola, local };
