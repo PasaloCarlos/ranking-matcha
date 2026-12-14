@@ -1,0 +1,324 @@
+// La pantalla: une el modelo, el teléfono y la nube. La lógica vive en los otros módulos.
+import { visibles, mueve, flecha } from "./lugares.js";
+import { mezcla } from "./mezcla.js";
+import { creaCola, sincroniza } from "./cola.js";
+import { leeConexion } from "./conexion.js";
+import { creaApi } from "./api.js";
+import { creaLocal, creaFotos, pidePersistencia } from "./local.js";
+import { gatoSVG, vasoSVG, colinasSVG } from "./dibujos.js";
+
+const $ = (s) => document.querySelector(s);
+const local = creaLocal(localStorage);
+const cola = creaCola(localStorage);
+const fotos = creaFotos();
+
+let lugares = local.lugares();
+let estadoNube = null; // "guardado" | "error" | null (desconocido)
+
+// ── Pintar ─────────────────────────────────────────────────────────────────
+
+const escapa = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+function chip(lugar) {
+  const f = flecha(lugar);
+  if (f.tipo === "sube") return `<span class="chip">▲${f.cuanto}</span>`;
+  if (f.tipo === "baja") return `<span class="chip baja">▼${f.cuanto}</span>`;
+  if (f.tipo === "nuevo") return `<span class="chip nuevo">nuevo</span>`;
+  return "";
+}
+
+const imagen = (l) => (l.fotoLocal ? `<img alt="" data-foto-local="${escapa(l.fotoLocal)}">` : vasoSVG());
+
+function itemPodio(l) {
+  return `<li class="p${l.posicion === 1 ? " oro" : ""}" data-id="${escapa(l.id)}" data-pos="${l.posicion}">
+    ${l.posicion === 1 ? gatoSVG() : ""}
+    <button type="button" class="lugar">
+      <span class="foto">${imagen(l)}</span>
+      <span class="n">${l.posicion}</span>
+      <span class="nom">${escapa(l.nombre)}</span>
+      <span class="pue">${escapa(l.pueblo) || "&nbsp;"}</span>
+      ${chip(l)}
+    </button>
+  </li>`;
+}
+
+function filaLista(l) {
+  return `<li class="fila" data-id="${escapa(l.id)}" data-pos="${l.posicion}">
+    <button type="button" class="lugar">
+      <span class="n">${l.posicion}</span>
+      <span class="texto"><span class="nom">${escapa(l.nombre)}</span>${l.pueblo ? `<span class="pue">${escapa(l.pueblo)}</span>` : ""}</span>
+      ${chip(l)}
+    </button>
+  </li>`;
+}
+
+function pinta() {
+  const vis = visibles(lugares);
+  const n = vis.length;
+  const conSotano = n >= 4;
+  const podio = vis.slice(0, Math.min(3, n));
+  const resto = vis.slice(3, conSotano ? n - 1 : n);
+
+  $("#resumen").textContent = n === 0 ? "" : `${n} ${n === 1 ? "vaso probado" : "vasos probados"}${conSotano ? " · el último no cuenta 😾" : ""}`;
+  $("#vacio").hidden = n !== 0;
+  $("#podio").innerHTML = podio.map(itemPodio).join("");
+  $("#lista").innerHTML = resto.map(filaLista).join("");
+
+  const sotano = $("#sotano");
+  sotano.hidden = !conSotano;
+  if (conSotano) {
+    const l = vis[n - 1];
+    sotano.dataset.id = l.id;
+    sotano.dataset.pos = String(l.posicion);
+    sotano.innerHTML = `<button type="button" class="lugar">
+      <span class="mini">${imagen(l)}</span>
+      <span class="texto"><b>El sótano</b>${l.posicion} · ${escapa(l.nombre)}${l.pueblo ? ` · ${escapa(l.pueblo)}` : ""}</span>
+    </button>`;
+  } else {
+    sotano.innerHTML = "";
+  }
+  cargaFotos();
+  pintaEstado();
+}
+
+const urls = new Map();
+async function cargaFotos() {
+  for (const img of document.querySelectorAll("img[data-foto-local]")) {
+    const clave = img.dataset.fotoLocal;
+    if (!urls.has(clave)) {
+      const blob = await fotos.lee(clave).catch(() => null);
+      if (!blob) { img.outerHTML = vasoSVG(); continue; }
+      urls.set(clave, URL.createObjectURL(blob));
+    }
+    img.src = urls.get(clave);
+  }
+}
+
+function pintaEstado() {
+  const conexion = local.conexion();
+  const pendientes = cola.cuantos();
+  let texto, tipo;
+  if (!conexion) { texto = "Sin conectar: tu ranking solo está en este teléfono"; tipo = "sin-conectar"; }
+  else if (estadoNube === "error") { texto = "No se pudo conectar con la nube"; tipo = "error"; }
+  else if (pendientes > 0) { texto = pendientes === 1 ? "1 cambio sin subir" : `${pendientes} cambios sin subir`; tipo = "pendiente"; }
+  else if (estadoNube === "guardado") { texto = "Guardado ✓"; tipo = "guardado"; }
+  else { texto = "Buscando la nube…"; tipo = "pendiente"; }
+  const estado = $("#estado");
+  estado.textContent = texto;
+  estado.dataset.tipo = tipo;
+  $("#conectar-abrir").hidden = !(tipo === "sin-conectar" || tipo === "error");
+}
+
+// ── Cambios ────────────────────────────────────────────────────────────────
+
+/** Guarda una lista nueva: lo que cambió va a la cola y se sube en un ratito. */
+export function aplica(nuevos) {
+  const antes = new Set(lugares);
+  lugares = nuevos;
+  local.guardaLugares(lugares);
+  for (const l of lugares) if (!antes.has(l)) cola.pon({ tipo: "lugar", lugar: l });
+  pinta();
+  programaSincronizar();
+}
+
+let temporizador;
+function programaSincronizar(ms = 1000) {
+  clearTimeout(temporizador);
+  temporizador = setTimeout(sincronizar, ms);
+}
+
+// ── Nube ───────────────────────────────────────────────────────────────────
+
+let sincronizando = null;
+let otraVez = false;
+
+async function sincronizar() {
+  if (sincronizando) { otraVez = true; return sincronizando; }
+  sincronizando = (async () => {
+    do {
+      otraVez = false;
+      await unaVuelta();
+    } while (otraVez);
+  })();
+  try { await sincronizando; } finally { sincronizando = null; }
+}
+
+async function unaVuelta() {
+  const conexion = local.conexion();
+  if (!conexion) { pintaEstado(); return; }
+  const api = creaApi(conexion);
+  try {
+    const remotos = await api.lista();
+    const porId = new Map(remotos.map((r) => [r.id, r]));
+    lugares = mezcla(local.lugares(), remotos);
+    local.guardaLugares(lugares);
+    for (const l of lugares) {
+      const r = porId.get(l.id);
+      if (!r || r.modificado !== l.modificado) cola.pon({ tipo: "lugar", lugar: l });
+    }
+    pinta();
+  } catch (e) {
+    estadoNube = e instanceof TypeError ? estadoNube : "error";
+    pintaEstado();
+    return;
+  }
+  const r = await sincroniza({ cola, api, leeFoto, alSubirFoto });
+  estadoNube = r.estado === "error" ? "error" : r.estado === "guardado" ? "guardado" : estadoNube === "error" ? null : estadoNube;
+  pintaEstado();
+}
+
+async function leeFoto(clave) {
+  const blob = await fotos.lee(clave);
+  if (!blob) return null;
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binario = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binario += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binario);
+}
+
+async function alSubirFoto(lugarId, fotoId) {
+  lugares = local.lugares().map((l) => (l.id === lugarId ? { ...l, foto: fotoId, modificado: new Date().toISOString() } : l));
+  local.guardaLugares(lugares);
+  const l = lugares.find((x) => x.id === lugarId);
+  if (l) cola.pon({ tipo: "lugar", lugar: l });
+}
+
+// ── Conectar ───────────────────────────────────────────────────────────────
+
+function conecta(conexion) {
+  local.fijaConexion(conexion);
+  estadoNube = null;
+  $("#conectar").hidden = true;
+  pintaEstado();
+  sincronizar();
+}
+
+function conectaDesdeLaDireccion() {
+  const conexion = leeConexion(location.hash);
+  if (!conexion) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  conecta(conexion);
+  const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  avisa(instalada
+    ? "Listo: tu ranking ya se guarda en la nube."
+    : "Listo: tu ranking ya se guarda en la nube. Ahora ponla en tu pantalla de inicio: Compartir → Añadir a pantalla de inicio.");
+}
+
+function avisa(texto) {
+  const aviso = $("#aviso");
+  aviso.textContent = texto;
+  aviso.hidden = false;
+}
+
+$("#conectar-abrir").addEventListener("click", () => {
+  $("#conectar").hidden = false;
+  $("#conectar-error").textContent = "";
+  $("#enlace").focus();
+});
+$("#conectar-cancelar").addEventListener("click", () => { $("#conectar").hidden = true; });
+$("#conectar-ok").addEventListener("click", () => {
+  const conexion = leeConexion($("#enlace").value);
+  if (!conexion) {
+    $("#conectar-error").textContent = "Ese enlace no sirve. Pídele a Carlos que te lo mande otra vez.";
+    return;
+  }
+  $("#enlace").value = "";
+  conecta(conexion);
+});
+
+// ── Arrastrar ──────────────────────────────────────────────────────────────
+// Mantener apretado 350 ms y mover. Si el dedo se mueve antes, es scroll y no se arrastra.
+
+const ESPERA = 350;
+const TOLERANCIA = 8;
+let arrastre = null;
+let ignorarClic = false;
+
+function itemDe(el) { return el?.closest?.("[data-id][data-pos]"); }
+
+document.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  const item = itemDe(e.target);
+  if (!item || !e.target.closest(".lugar")) return;
+  const inicio = { x: e.clientX, y: e.clientY };
+  const pendiente = {
+    item, inicio, id: e.pointerId,
+    temporizador: setTimeout(() => empiezaArrastre(pendiente, e.pointerId), ESPERA),
+  };
+  arrastre = { pendiente };
+});
+
+function empiezaArrastre(pendiente) {
+  if (!arrastre || arrastre.pendiente !== pendiente) return;
+  const { item } = pendiente;
+  const lugar = lugares.find((l) => l.id === item.dataset.id);
+  if (!lugar) { arrastre = null; return; }
+  arrastre = { activo: true, item, id: item.dataset.id, destino: null };
+  item.classList.add("arrastrando");
+  document.body.classList.add("en-arrastre");
+  const fantasma = $("#fantasma");
+  fantasma.textContent = lugar.nombre;
+  fantasma.style.left = pendiente.inicio.x + "px";
+  fantasma.style.top = pendiente.inicio.y + "px";
+  fantasma.hidden = false;
+  navigator.vibrate?.(15);
+}
+
+document.addEventListener("pointermove", (e) => {
+  if (!arrastre) return;
+  if (arrastre.pendiente) {
+    const { inicio } = arrastre.pendiente;
+    if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) > TOLERANCIA) cancelaPendiente();
+    return;
+  }
+  e.preventDefault();
+  const fantasma = $("#fantasma");
+  fantasma.style.left = e.clientX + "px";
+  fantasma.style.top = e.clientY + "px";
+  const debajo = itemDe(document.elementFromPoint(e.clientX, e.clientY));
+  if (arrastre.destino && arrastre.destino !== debajo) arrastre.destino.classList.remove("destino");
+  arrastre.destino = debajo && debajo !== arrastre.item ? debajo : null;
+  arrastre.destino?.classList.add("destino");
+});
+
+// En iPhone, una vez arrastrando, el dedo no debe mover la página.
+document.addEventListener("touchmove", (e) => { if (arrastre?.activo) e.preventDefault(); }, { passive: false });
+
+function cancelaPendiente() {
+  if (arrastre?.pendiente) clearTimeout(arrastre.pendiente.temporizador);
+  arrastre = null;
+}
+
+function terminaArrastre(soltar) {
+  if (!arrastre) return;
+  if (arrastre.pendiente) { cancelaPendiente(); return; }
+  const { item, id, destino } = arrastre;
+  item.classList.remove("arrastrando");
+  destino?.classList.remove("destino");
+  document.body.classList.remove("en-arrastre");
+  $("#fantasma").hidden = true;
+  arrastre = null;
+  ignorarClic = true;
+  setTimeout(() => { ignorarClic = false; }, 0);
+  if (soltar && destino) aplica(mueve(lugares, id, Number(destino.dataset.pos)));
+}
+
+document.addEventListener("pointerup", () => terminaArrastre(true));
+document.addEventListener("pointercancel", () => terminaArrastre(false));
+document.addEventListener("contextmenu", (e) => { if (itemDe(e.target)) e.preventDefault(); });
+document.addEventListener("click", (e) => {
+  if (ignorarClic) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+// ── Arranque ───────────────────────────────────────────────────────────────
+
+$("#colinas").innerHTML = colinasSVG();
+pidePersistencia();
+pinta();
+conectaDesdeLaDireccion();
+addEventListener("hashchange", conectaDesdeLaDireccion);
+addEventListener("online", () => sincronizar());
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sincronizar(); });
+sincronizar();
+
+export { lugares, pinta, sincronizar, fotos, cola, local };
