@@ -1,0 +1,15 @@
+{
+  "name": "ranking-matcha",
+  "private": true,
+  "type": "module",
+  "description": "Su ranking de matcha, guardado en el teléfono y respaldado en Google",
+  "scripts": {
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "servir": "node scripts/servidor.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "vitest": "3.2.7"
+  }
+}
