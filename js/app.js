@@ -167,6 +167,26 @@ async function unaVuelta() {
   const r = await sincroniza({ cola, api, leeFoto, alSubirFoto });
   estadoNube = r.estado === "error" ? "error" : r.estado === "guardado" ? "guardado" : estadoNube === "error" ? null : estadoNube;
   pintaEstado();
+  if (r.estado !== "error") await bajaFotosQueFaltan(api);
+}
+
+/** Un teléfono nuevo (o uno al que iOS le borró los datos) baja las fotos de la nube, una a la vez. */
+async function bajaFotosQueFaltan(api) {
+  for (const l of visibles(local.lugares())) {
+    if (!l.foto) continue;
+    if (l.fotoLocal && (await fotos.lee(l.fotoLocal).catch(() => null))) continue;
+    let base64;
+    try { base64 = await api.bajaFoto(l.foto); } catch { continue; } // se reintenta en la próxima vuelta
+    if (!base64) continue;
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const clave = l.fotoLocal ?? crypto.randomUUID();
+    await fotos.ponConClave(clave, new Blob([bytes], { type: "image/jpeg" }));
+    urls.delete(clave);
+    // fotoLocal es solo del teléfono: no cambia «modificado» ni va a la cola.
+    lugares = local.lugares().map((x) => (x.id === l.id && x.foto === l.foto ? { ...x, fotoLocal: clave } : x));
+    local.guardaLugares(lugares);
+    pinta();
+  }
 }
 
 async function leeFoto(clave) {
@@ -357,7 +377,9 @@ function cierraFicha() {
   dialogo.close();
 }
 
-function guardaFicha() {
+async function guardaFicha() {
+  if (enFicha?.procesando) await enFicha.procesando;
+  if (!enFicha) return;
   const error = $("#ficha-error");
   const nombre = campo("nombre").value.trim();
   if (!nombre) { error.textContent = "Ponle nombre al lugar."; campo("nombre").focus(); return; }
@@ -404,15 +426,19 @@ campo("foto").addEventListener("change", async () => {
   campo("foto").value = "";
   if (!archivo || !enFicha) return;
   const ficha = enFicha;
-  try {
-    const clave = await fotos.pon(await achicaFoto(archivo));
-    if (enFicha !== ficha) return;
-    ficha.fotoNueva = clave;
-    await muestraFotoEnFicha(clave);
-    $("#ficha-error").textContent = "";
-  } catch {
-    $("#ficha-error").textContent = "No se pudo leer esa foto. Prueba con otra.";
-  }
+  ficha.procesando = (async () => {
+    try {
+      const clave = await fotos.pon(await achicaFoto(archivo));
+      if (enFicha !== ficha) return;
+      ficha.fotoNueva = clave;
+      await muestraFotoEnFicha(clave);
+      $("#ficha-error").textContent = "";
+    } catch {
+      $("#ficha-error").textContent = "No se pudo leer esa foto. Prueba con otra.";
+    } finally {
+      ficha.procesando = null;
+    }
+  })();
 });
 $("#f-borrar").addEventListener("click", () => { $("#f-borrar").hidden = true; $("#f-confirmar").hidden = false; $("#f-no").focus(); });
 $("#f-no").addEventListener("click", () => { $("#f-confirmar").hidden = true; $("#f-borrar").hidden = false; });
