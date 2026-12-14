@@ -66,7 +66,7 @@ function pinta() {
   const podio = vis.slice(0, Math.min(3, n));
   const resto = vis.slice(3, conSotano ? n - 1 : n);
 
-  $("#resumen").textContent = n === 0 ? "" : `${n} ${n === 1 ? "vaso probado" : "vasos probados"}${conSotano ? " · el último no cuenta 😾" : ""}`;
+  $("#resumen").textContent = n === 0 ? "" : `${n} ${n === 1 ? "matcha probado" : "matchas probados"}${conSotano ? " · el último no cuenta 😾" : ""}`;
   // Conectada pero sin haber bajado la nube, no se invita a pegar la nota: duplicaría su ranking.
   $("#vacio").hidden = n !== 0 || (Boolean(local.conexion()) && !listaBajada);
   $("#podio").innerHTML = podio.map(itemPodio).join("");
