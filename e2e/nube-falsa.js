@@ -17,6 +17,11 @@ export async function montaNube(page, { clave = "k1", lugares = [], fotos = {}, 
   let siguiente = 1;
   await page.route(URL_FALSA, async (route) => {
     if (nube.falla === "red") return route.abort("internetdisconnected");
+    if (nube.falla === "sin-cors") {
+      // Google de verdad responde a un script mal publicado con una página de login sin CORS:
+      // el navegador lo trata igual que sin señal (TypeError). Playwright no aplica CORS a un fulfill, así que se aborta.
+      return route.abort("accessdenied");
+    }
     if (nube.falla === "html") {
       return route.fulfill({ status: 200, contentType: "text/html", headers: CORS, body: "<!DOCTYPE html><html><body>Inicia sesión</body></html>" });
     }
@@ -37,12 +42,14 @@ export async function montaNube(page, { clave = "k1", lugares = [], fotos = {}, 
 }
 
 /** Abre la app con esto ya guardado en el teléfono. */
-export async function siembra(page, { lugares = [], conexion = null } = {}) {
+export async function siembra(page, { lugares = [], conexion = null, cola = null, nubeProbada = false } = {}) {
   await page.goto("./");
-  await page.evaluate(({ lugares, conexion }) => {
+  await page.evaluate(({ lugares, conexion, cola, nubeProbada }) => {
     localStorage.clear();
     localStorage.setItem("rm:lugares", JSON.stringify(lugares));
     if (conexion) localStorage.setItem("rm:conexion", JSON.stringify(conexion));
-  }, { lugares, conexion });
+    if (conexion && nubeProbada) localStorage.setItem("rm:nube-ok", conexion.url);
+    if (cola) localStorage.setItem("rm:cola", JSON.stringify(cola));
+  }, { lugares, conexion, cola, nubeProbada });
   await page.reload();
 }

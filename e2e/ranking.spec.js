@@ -121,7 +121,7 @@ test("un toque corto no arrastra", async ({ page }) => {
 test("sin señal quedan cambios sin subir y suben cuando vuelve", async ({ page }) => {
   const lugares = lugaresDePrueba(SEIS);
   const nube = await montaNube(page, { lugares, falla: "red" });
-  await siembra(page, { lugares, conexion: CONEXION_FALSA });
+  await siembra(page, { lugares, conexion: CONEXION_FALSA, nubeProbada: true });
   await arrastra(page, page.locator("#lista .fila").nth(1), page.locator("#podio .p.oro"));
   await expect(estado(page)).toHaveText(/^\d+ cambios? sin subir$/);
   await expect(estado(page)).not.toHaveText("Guardado ✓");

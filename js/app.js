@@ -17,6 +17,10 @@ const fotos = creaFotos();
 
 let lugares = local.lugares();
 let estadoNube = null; // "guardado" | "error" | null (desconocido)
+let listaBajada = false; // ya se bajó la nube en esta sesión
+// La URL del script con la que la nube respondió bien alguna vez. Si nunca respondió, un fallo
+// de red es más probable que sea un enlace o un script mal publicado que falta de señal.
+const NUBE_OK = "rm:nube-ok";
 
 // ── Pintar ─────────────────────────────────────────────────────────────────
 
@@ -63,7 +67,8 @@ function pinta() {
   const resto = vis.slice(3, conSotano ? n - 1 : n);
 
   $("#resumen").textContent = n === 0 ? "" : `${n} ${n === 1 ? "vaso probado" : "vasos probados"}${conSotano ? " · el último no cuenta 😾" : ""}`;
-  $("#vacio").hidden = n !== 0;
+  // Conectada pero sin haber bajado la nube, no se invita a pegar la nota: duplicaría su ranking.
+  $("#vacio").hidden = n !== 0 || (Boolean(local.conexion()) && !listaBajada);
   $("#podio").innerHTML = podio.map(itemPodio).join("");
   $("#lista").innerHTML = resto.map(filaLista).join("");
 
@@ -105,11 +110,11 @@ function pintaEstado() {
   else if (estadoNube === "error") { texto = "No se pudo conectar con la nube"; tipo = "error"; }
   else if (pendientes > 0) { texto = pendientes === 1 ? "1 cambio sin subir" : `${pendientes} cambios sin subir`; tipo = "pendiente"; }
   else if (estadoNube === "guardado") { texto = "Guardado ✓"; tipo = "guardado"; }
-  else { texto = "Buscando la nube…"; tipo = "pendiente"; }
+  else { texto = "Buscando la nube…"; tipo = "buscando"; }
   const estado = $("#estado");
   estado.textContent = texto;
   estado.dataset.tipo = tipo;
-  $("#conectar-abrir").hidden = !(tipo === "sin-conectar" || tipo === "error");
+  $("#conectar-abrir").hidden = !(tipo === "sin-conectar" || tipo === "error" || tipo === "buscando");
 }
 
 // ── Cambios ────────────────────────────────────────────────────────────────
@@ -155,13 +160,19 @@ async function unaVuelta() {
     const porId = new Map(remotos.map((r) => [r.id, r]));
     lugares = mezcla(local.lugares(), remotos);
     local.guardaLugares(lugares);
+    localStorage.setItem(NUBE_OK, conexion.url);
+    listaBajada = true;
+    const enCola = new Map(cola.todos().filter((c) => c.tipo === "lugar").map((c) => [c.lugar.id, c.lugar]));
     for (const l of lugares) {
       const r = porId.get(l.id);
-      if (!r || r.modificado !== l.modificado) cola.pon({ tipo: "lugar", lugar: l });
+      const encolado = enCola.get(l.id);
+      // También se re-encola si lo que espera en la cola es una versión vieja: no debe pisar la nube.
+      if (!r || r.modificado !== l.modificado || (encolado && encolado.modificado !== l.modificado)) cola.pon({ tipo: "lugar", lugar: l });
     }
     pinta();
   } catch (e) {
-    estadoNube = e instanceof TypeError ? estadoNube : "error";
+    const nuncaRespondio = localStorage.getItem(NUBE_OK) !== conexion.url;
+    if (!(e instanceof TypeError) || nuncaRespondio) estadoNube = "error";
     pintaEstado();
     return;
   }
@@ -379,7 +390,7 @@ function cierraFicha() {
 }
 
 async function guardaFicha() {
-  if (enFicha?.procesando) await enFicha.procesando;
+  if (enFicha?.procesando && !(await enFicha.procesando)) return; // la foto falló: el error ya está en la ficha
   if (!enFicha) return;
   const error = $("#ficha-error");
   const nombre = campo("nombre").value.trim();
@@ -427,17 +438,21 @@ campo("foto").addEventListener("change", async () => {
   campo("foto").value = "";
   if (!archivo || !enFicha) return;
   const ficha = enFicha;
+  dialogo.dataset.foto = "procesando";
   ficha.procesando = (async () => {
     try {
       const clave = await fotos.pon(await achicaFoto(archivo));
-      if (enFicha !== ficha) return;
+      if (enFicha !== ficha) return true;
       ficha.fotoNueva = clave;
       await muestraFotoEnFicha(clave);
       $("#ficha-error").textContent = "";
+      return true;
     } catch {
       $("#ficha-error").textContent = "No se pudo leer esa foto. Prueba con otra.";
+      return false;
     } finally {
       ficha.procesando = null;
+      delete dialogo.dataset.foto;
     }
   })();
 });
