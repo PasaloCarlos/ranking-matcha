@@ -17,7 +17,7 @@
 <body>
   <div class="cielo" aria-hidden="true">
     <span class="estrella" style="left:83%;top:150px"></span><span class="estrella" style="left:56%;top:60px"></span>
-    <span class="estrella" style="left:92%;top:105px"></span><span class="estrella" style="left:64%;top:30px"></span>
+    <span class="estrella" style="left:92%;top:105px"></span><span class="estrella" style="left:50%;top:34px"></span>
     <span class="estrella" style="left:74%;top:170px"></span>
   </div>
   <div id="colinas" aria-hidden="true"></div>
@@ -29,6 +29,12 @@
       <div class="barra-estado">
         <p id="estado" role="status"></p>
         <button type="button" id="conectar-abrir" class="boton-chico" hidden>Conectar</button>
+      </div>
+      <div class="menu">
+        <button type="button" id="menu-boton" class="boton-menu" aria-label="Más opciones" aria-expanded="false" aria-controls="menu-opciones">⋯</button>
+        <div id="menu-opciones" class="menu-opciones" hidden>
+          <button type="button" id="menu-pegar">Pegar una lista</button>
+        </div>
       </div>
     </header>
 
@@ -48,6 +54,25 @@
 
     <section id="vacio" class="panel" hidden>
       <p class="vacio-titulo">Pega tu lista de Notas para empezar</p>
+      <p>En Notas, abre tu ranking, toca Seleccionar todo, Copiar, y pégalo aquí.</p>
+      <button type="button" id="pegar-abrir" class="boton-verde">Pegar mi lista de Notas</button>
+    </section>
+
+    <section id="pegar" class="panel" hidden aria-labelledby="pegar-titulo">
+      <h2 id="pegar-titulo">Tu lista de Notas</h2>
+      <p id="pegar-reemplaza" class="aviso-rosa" hidden>Esto pone tu ranking como en la nota. Lo que tienes ahora se marca como borrado.</p>
+      <label for="nota">Pega aquí tu lista</label>
+      <textarea id="nota" rows="6" autocomplete="off" spellcheck="false"></textarea>
+      <p class="error" aria-live="polite"></p>
+      <div class="previa" hidden>
+        <h3>Así queda</h3>
+        <ol class="vista"></ol>
+      </div>
+      <div class="botones">
+        <button type="button" id="pegar-cancelar" class="boton-chico">Cancelar</button>
+        <button type="button" id="pegar-otra" class="boton-chico">Volver a pegar</button>
+        <button type="button" id="pegar-guardar" class="boton-verde" hidden>Guardar mi ranking</button>
+      </div>
     </section>
 
     <ol id="podio" class="podio" aria-label="El podio"></ol>

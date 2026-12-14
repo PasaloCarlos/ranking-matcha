@@ -2,6 +2,7 @@
 import { visibles, mueve, anade, borra, flecha } from "./lugares.js";
 import { parsePrecio } from "./dinero.js";
 import { achicaFoto } from "./foto.js";
+import { leeNota } from "./nota.js";
 import { mezcla } from "./mezcla.js";
 import { creaCola, sincroniza } from "./cola.js";
 import { leeConexion } from "./conexion.js";
@@ -454,6 +455,59 @@ document.addEventListener("click", (e) => {
   if (item) abreFicha(item.dataset.id);
 });
 $("#anadir").addEventListener("click", () => abreFicha(null));
+
+// ── Pegar la lista de Notas ────────────────────────────────────────────────
+
+const pegar = $("#pegar");
+let leidos = [];
+
+function abrePegar() {
+  $("#menu-opciones").hidden = true;
+  $("#menu-boton").setAttribute("aria-expanded", "false");
+  $("#pegar-reemplaza").hidden = visibles(lugares).length === 0;
+  limpiaPegar();
+  pegar.hidden = false;
+  $("#nota").focus();
+}
+
+function limpiaPegar() {
+  leidos = [];
+  $("#nota").value = "";
+  pintaPrevia();
+}
+
+function pintaPrevia() {
+  const texto = $("#nota").value;
+  leidos = leeNota(texto);
+  pegar.querySelector(".error").textContent = texto.trim() && leidos.length === 0
+    ? "No encontré una lista numerada. Copia la nota completa y pégala otra vez." : "";
+  pegar.querySelector(".previa").hidden = leidos.length === 0;
+  pegar.querySelector(".vista").innerHTML = leidos
+    .map((l, i) => `<li>${i + 1}. ${escapa(l.nombre)}${l.pueblo ? ` · ${escapa(l.pueblo)}` : ""}</li>`).join("");
+  $("#pegar-guardar").hidden = leidos.length === 0;
+}
+
+function guardaLista() {
+  if (leidos.length === 0) return;
+  let nuevos = lugares;
+  for (const l of visibles(nuevos)) nuevos = borra(nuevos, l.id);
+  leidos.forEach((l, i) => { nuevos = anade(nuevos, l, i + 1); });
+  pegar.hidden = true;
+  limpiaPegar();
+  aplica(nuevos);
+}
+
+$("#pegar-abrir").addEventListener("click", abrePegar);
+$("#menu-pegar").addEventListener("click", abrePegar);
+$("#nota").addEventListener("input", pintaPrevia);
+$("#pegar-otra").addEventListener("click", () => { limpiaPegar(); $("#nota").focus(); });
+$("#pegar-cancelar").addEventListener("click", () => { pegar.hidden = true; limpiaPegar(); });
+$("#pegar-guardar").addEventListener("click", guardaLista);
+$("#menu-boton").addEventListener("click", () => {
+  const abierto = $("#menu-opciones").hidden;
+  $("#menu-opciones").hidden = !abierto;
+  $("#menu-boton").setAttribute("aria-expanded", String(abierto));
+});
 
 // ── Arranque ───────────────────────────────────────────────────────────────
 
