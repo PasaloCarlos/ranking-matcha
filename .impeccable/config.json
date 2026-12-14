@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "js/app.js"
+        ],
+        "createdAt": "2026-12-14T23:21:48.730Z",
+        "reason": "Carlos confirmó: las dos <img> reciben su src justo después de pintarse; mientras tanto se esconden por CSS y sin foto sale el vaso dibujado"
+      }
+    ]
+  }
+}
