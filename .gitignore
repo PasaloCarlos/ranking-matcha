@@ -2,3 +2,5 @@
 node_modules/
 test-results/
 playwright-report/
+.impeccable/hook.cache.json
+.impeccable/config.local.json
