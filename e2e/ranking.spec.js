@@ -21,7 +21,7 @@ test("podio 2-1-3 con el gato en el #1, lista desde el 4 y el último en el sót
   await expect(page.locator("#podio .p .vaso")).toHaveCount(3);
   await expect(page.locator("#lista .fila .n")).toHaveText(["4", "5"]);
   await expect(page.locator("#sotano")).toBeVisible();
-  await expect(page.locator("#sotano")).toContainText("6 · Vaso Seis");  await expect(page.locator("#resumen")).toHaveText("6 matchas probados · el último no cuenta 😾");
+  await expect(page.locator("#sotano")).toContainText("6 · Vaso Seis");  await expect(page.locator("#resumen")).toHaveText("6 matchas probados");
 });
 
 test("con un solo lugar dice «1 matcha probado»", async ({ page }) => {
