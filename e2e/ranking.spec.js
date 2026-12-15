@@ -160,3 +160,14 @@ test("a 320 px con un nombre larguísimo no se sale de la pantalla", async ({ pa
   await siembra(page, { lugares: lugaresDePrueba([largo, "B", "C", largo + "2", "E", largo + "3"]) });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const ancho of [390, 1366]) {
+  test(`a ${ancho} px el botón «⋯» no tapa la luna`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 800 });
+    await siembra(page, { lugares: lugaresDePrueba(CINCO) });
+    const a = await page.locator(".luna").boundingBox();
+    const b = await page.getByRole("button", { name: "Más opciones" }).boundingBox();
+    const seTocan = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    expect(seTocan).toBe(false);
+  });
+}

@@ -27,6 +27,7 @@
 
   <main>
     <header class="tit">
+      <span class="luna" aria-hidden="true"></span>
       <h1>Ranking<br>de matcha</h1>
       <p id="resumen"></p>
       <div class="barra-estado">
@@ -98,7 +99,7 @@
       <input id="f-pidio" autocomplete="off">
       <div class="dos">
         <div><label for="f-precio">Precio</label><input id="f-precio" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
-        <div><label for="f-posicion">Posición</label><input id="f-posicion" type="number" inputmode="numeric" min="1"></div>
+        <div><label for="f-posicion">Posición</label><input id="f-posicion" type="number" inputmode="numeric" min="1" aria-describedby="f-posicion-ayuda"><p id="f-posicion-ayuda" class="ayuda" aria-live="polite"></p></div>
       </div>
       <label for="f-fecha">Cuándo lo probaste</label>
       <input id="f-fecha" type="date">

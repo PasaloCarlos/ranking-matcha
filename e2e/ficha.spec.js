@@ -146,3 +146,22 @@ test("una foto sin señal se ve igual y sube cuando vuelve", async ({ page }) =>
   expect([...nube.lugares.values()].find((l) => l.nombre === "Matcha Uno").foto).toBe("foto1");
   await expect(page.locator("#podio .p.oro img")).toBeVisible();
 });
+
+test("debajo de Posición dice del 1 al N y avisa si el número se pasa", async ({ page }) => {
+  await siembra(page, { lugares: lugaresDePrueba(SEIS) });
+  await page.locator("#lista .fila").first().click();
+  const ayuda = ficha(page).locator("#f-posicion-ayuda");
+  await expect(ayuda).toHaveText("Del 1 al 6");
+  await expect(ficha(page).getByLabel("Posición")).toHaveAttribute("aria-describedby", "f-posicion-ayuda");
+  await ficha(page).getByLabel("Posición").fill("16");
+  await expect(ayuda).toHaveText("Hay 6 lugares: va a quedar de último, en el 6");
+  await ficha(page).getByLabel("Posición").fill("0");
+  await expect(ayuda).toHaveText("Va a quedar de primero");
+  await ficha(page).getByLabel("Posición").fill("3");
+  await expect(ayuda).toHaveText("Del 1 al 6");
+  await ficha(page).getByRole("button", { name: "Cancelar" }).click();
+  await page.getByRole("button", { name: "+ Añadir" }).click();
+  await expect(ayuda).toHaveText("Del 1 al 7");
+  await ficha(page).getByLabel("Posición").fill("16");
+  await expect(ayuda).toHaveText("Hay 6 lugares: va a quedar de último, en el 7");
+});

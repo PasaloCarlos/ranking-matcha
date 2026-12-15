@@ -376,12 +376,29 @@ function abreFicha(id) {
   campo("fecha").value = l?.fecha ?? "";
   campo("posicion").value = String(l ? l.posicion : Math.max(vis.length, 1));
   campo("posicion").max = String(l ? vis.length : vis.length + 1);
+  enFicha.cuantos = vis.length;
+  pintaAyudaPosicion();
   $("#ficha-error").textContent = "";
   $("#f-borrar").hidden = !l;
   $("#f-confirmar").hidden = true;
   muestraFotoEnFicha(l?.fotoLocal);
   dialogo.showModal();
   dialogo.scrollTop = 0;
+}
+
+/** Debajo de «Posición»: del 1 al N, y aviso si el número se sale de ahí (no hay huecos en el ranking). */
+function pintaAyudaPosicion() {
+  if (!enFicha) return;
+  const max = Number(campo("posicion").max);
+  const texto = campo("posicion").value.trim();
+  const n = Math.round(Number(texto));
+  const ayuda = $("#f-posicion-ayuda");
+  let mensaje = `Del 1 al ${max}`;
+  let aviso = false;
+  if (texto !== "" && Number.isFinite(n) && n > max) { mensaje = `Hay ${enFicha.cuantos} lugares: va a quedar de último, en el ${max}`; aviso = true; }
+  else if (texto !== "" && Number.isFinite(n) && n < 1) { mensaje = "Va a quedar de primero"; aviso = true; }
+  ayuda.textContent = mensaje;
+  ayuda.toggleAttribute("data-aviso", aviso);
 }
 
 function cierraFicha() {
@@ -430,6 +447,7 @@ async function guardaFicha() {
 }
 
 $("#f-guardar").addEventListener("click", guardaFicha);
+campo("posicion").addEventListener("input", pintaAyudaPosicion);
 $("#f-cancelar").addEventListener("click", cierraFicha);
 dialogo.addEventListener("cancel", () => { enFicha = null; });
 $("#f-foto-boton").addEventListener("click", () => campo("foto").click());
