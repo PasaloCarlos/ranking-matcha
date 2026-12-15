@@ -446,9 +446,14 @@ campo("posicion").addEventListener("input", pintaAyudaPosicion);
 $("#f-cancelar").addEventListener("click", cierraFicha);
 dialogo.addEventListener("cancel", () => { enFicha = null; });
 $("#f-foto-boton").addEventListener("click", () => campo("foto").click());
-campo("foto").addEventListener("change", async () => {
-  const archivo = campo("foto").files[0];
-  campo("foto").value = "";
+$("#f-foto-camara-boton").addEventListener("click", () => campo("foto-camara").click());
+campo("foto").addEventListener("change", () => fotoEscogida(campo("foto")));
+campo("foto-camara").addEventListener("change", () => fotoEscogida(campo("foto-camara")));
+
+/** La foto llega de la cámara o de la galería: se achica y se guarda en el teléfono. */
+async function fotoEscogida(entrada) {
+  const archivo = entrada.files[0];
+  entrada.value = "";
   if (!archivo || !enFicha) return;
   const ficha = enFicha;
   dialogo.dataset.foto = "procesando";
@@ -468,7 +473,7 @@ campo("foto").addEventListener("change", async () => {
       delete dialogo.dataset.foto;
     }
   })();
-});
+}
 $("#f-borrar").addEventListener("click", () => { $("#f-borrar").hidden = true; $("#f-confirmar").hidden = false; $("#f-no").focus(); });
 $("#f-no").addEventListener("click", () => { $("#f-confirmar").hidden = true; $("#f-borrar").hidden = false; });
 $("#f-si").addEventListener("click", () => {

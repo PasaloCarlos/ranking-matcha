@@ -34,7 +34,7 @@ test("si la foto no se puede leer, Guardar no cierra la ficha y lo dice", async 
   });
   await siembra(page, { lugares: lugaresDePrueba(["Matcha Uno"]) });
   await page.locator("#podio .p.oro .lugar").click();
-  await page.locator("#ficha input[type=file]").setInputFiles({ name: "vaso.jpg", mimeType: "image/jpeg", buffer: Buffer.from("esto no es una foto") });
+  await page.locator("#f-foto").setInputFiles({ name: "vaso.jpg", mimeType: "image/jpeg", buffer: Buffer.from("esto no es una foto") });
   await expect(page.locator("#ficha")).toHaveAttribute("data-foto", "procesando");
   await page.locator("#ficha").getByRole("button", { name: "Guardar" }).click();
   await expect(page.locator("#ficha")).toBeVisible();

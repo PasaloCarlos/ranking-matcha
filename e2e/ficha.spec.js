@@ -35,7 +35,8 @@ test("tocar un lugar abre su ficha; editar y guardar cambia la lista", async ({ 
   await expect(ficha(page).getByLabel("Nota")).toHaveValue("rico");
   await expect(ficha(page).getByLabel("Cuándo lo probaste")).toHaveValue("2026-11-02");
   await expect(ficha(page).getByLabel("Posición")).toHaveValue("4");
-  await expect(ficha(page).getByRole("button", { name: "Foto del vaso" })).toBeVisible();
+  await expect(ficha(page).getByRole("button", { name: "Tomar foto" })).toBeVisible();
+  await expect(ficha(page).getByRole("button", { name: "Escoger foto" })).toBeVisible();
   await ficha(page).getByLabel("Nombre").fill("Vaso Cuatro Nuevo");
   await ficha(page).getByLabel("Pueblo").fill("Gurabo");
   await guardar(page).click();
@@ -118,7 +119,7 @@ test("la foto se achica, se guarda en el teléfono, sale en el podio y sube a la
   const nube = await montaNube(page, { lugares });
   await siembra(page, { lugares, conexion: CONEXION_FALSA });
   await page.locator("#podio .p.oro .lugar").click();
-  await ficha(page).locator("input[type=file]").setInputFiles(await jpegDePrueba(page, 3000, 2000));
+  await ficha(page).locator("#f-foto").setInputFiles(await jpegDePrueba(page, 3000, 2000));
   await expect(ficha(page).locator(".vista-foto img")).toBeVisible();
   await guardar(page).click();
   await expect(page.locator("#podio .p.oro img")).toBeVisible();
@@ -136,7 +137,7 @@ test("una foto sin señal se ve igual y sube cuando vuelve", async ({ page }) =>
   await expect(page.locator("#estado")).toHaveText("Guardado ✓");
   nube.falla = "red";
   await page.locator("#podio .p.oro .lugar").click();
-  await ficha(page).locator("input[type=file]").setInputFiles(await jpegDePrueba(page, 800, 600));
+  await ficha(page).locator("#f-foto").setInputFiles(await jpegDePrueba(page, 800, 600));
   await guardar(page).click();
   await expect(page.locator("#podio .p.oro img")).toBeVisible();
   await expect(page.locator("#estado")).toHaveText(/^\d+ cambios? sin subir$/);
@@ -164,4 +165,21 @@ test("debajo de Posición dice del 1 al N y avisa si el número se pasa", async 
   await expect(ayuda).toHaveText("Del 1 al 7");
   await ficha(page).getByLabel("Posición").fill("16");
   await expect(ayuda).toHaveText("Hay 6 lugares: va a quedar de último, en el 7");
+});
+
+test("«Tomar foto» abre la cámara y «Escoger foto» la galería; las dos guardan la foto", async ({ page }) => {
+  await siembra(page, { lugares: lugaresDePrueba(SEIS) });
+  await page.locator("#podio .p.oro .lugar").click();
+  await expect(ficha(page).locator("#f-foto-camara")).toHaveAttribute("capture", "environment");
+  await expect(ficha(page).locator("#f-foto-camara")).toHaveAttribute("accept", "image/*");
+  expect(await ficha(page).locator("#f-foto").getAttribute("capture")).toBeNull();
+  const [selector] = await Promise.all([page.waitForEvent("filechooser"), ficha(page).getByRole("button", { name: "Tomar foto" }).click()]);
+  expect(await selector.element().getAttribute("id")).toBe("f-foto-camara");
+  await selector.setFiles(await jpegDePrueba(page, 1200, 900));
+  await expect(ficha(page).locator(".vista-foto img")).toBeVisible();
+  await guardar(page).click();
+  await expect(page.locator("#podio .p.oro img")).toBeVisible();
+  await page.locator("#podio .p").nth(1).locator(".lugar").click();
+  const [galeria] = await Promise.all([page.waitForEvent("filechooser"), ficha(page).getByRole("button", { name: "Escoger foto" }).click()]);
+  expect(await galeria.element().getAttribute("id")).toBe("f-foto");
 });

@@ -59,7 +59,11 @@
     <form method="dialog" id="ficha-form" novalidate>
       <h2 id="ficha-titulo">El lugar</h2>
       <div class="vista-foto"></div>
-      <button type="button" id="f-foto-boton" class="boton-chico">Foto del vaso</button>
+      <div class="botones-foto">
+        <button type="button" id="f-foto-camara-boton" class="boton-chico">Tomar foto</button>
+        <button type="button" id="f-foto-boton" class="boton-chico">Escoger foto</button>
+      </div>
+      <input type="file" id="f-foto-camara" accept="image/*" capture="environment" hidden>
       <input type="file" id="f-foto" accept="image/*" hidden>
       <label for="f-nombre">Nombre</label>
       <input id="f-nombre" autocomplete="off">
