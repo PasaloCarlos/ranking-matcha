@@ -34,19 +34,12 @@
         <p id="estado" role="status"></p>
         <button type="button" id="conectar-abrir" class="boton-chico" hidden>Conectar</button>
       </div>
-      <div class="menu">
-        <button type="button" id="menu-boton" class="boton-menu" aria-label="Más opciones" aria-expanded="false" aria-controls="menu-opciones">⋯</button>
-        <div id="menu-opciones" class="menu-opciones" hidden>
-          <button type="button" id="menu-pegar">Pegar una lista</button>
-        </div>
-      </div>
     </header>
 
     <section id="conectar" class="panel" hidden aria-labelledby="conectar-titulo">
       <h2 id="conectar-titulo">Conectar con la nube</h2>
       <p>Así tu ranking y tus fotos se guardan en la nube y no se pierden.</p>
-      <label for="enlace">Pega aquí el enlace que te mandó Carlos</label>
-      <textarea id="enlace" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <textarea id="enlace" aria-label="Enlace de conexión" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
       <p id="conectar-error" class="error" aria-live="polite"></p>
       <div class="botones">
         <button type="button" id="conectar-cancelar" class="boton-chico">Ahora no</button>
@@ -55,29 +48,6 @@
     </section>
 
     <p id="aviso" class="aviso" role="status" hidden></p>
-
-    <section id="vacio" class="panel" hidden>
-      <p class="vacio-titulo">Pega tu lista de Notas para empezar</p>
-      <p>En Notas, abre tu ranking, toca Seleccionar todo, Copiar, y pégalo aquí.</p>
-      <button type="button" id="pegar-abrir" class="boton-verde">Pegar mi lista de Notas</button>
-    </section>
-
-    <section id="pegar" class="panel" hidden aria-labelledby="pegar-titulo">
-      <h2 id="pegar-titulo">Tu lista de Notas</h2>
-      <p id="pegar-reemplaza" class="aviso-rosa" hidden>Esto pone tu ranking como en la nota. Lo que tienes ahora se marca como borrado.</p>
-      <label for="nota">Pega aquí tu lista</label>
-      <textarea id="nota" rows="6" autocomplete="off" spellcheck="false"></textarea>
-      <p class="error" aria-live="polite"></p>
-      <div class="previa" hidden>
-        <h3>Así queda</h3>
-        <ol class="vista"></ol>
-      </div>
-      <div class="botones">
-        <button type="button" id="pegar-cancelar" class="boton-chico">Cancelar</button>
-        <button type="button" id="pegar-otra" class="boton-chico">Volver a pegar</button>
-        <button type="button" id="pegar-guardar" class="boton-verde" hidden>Guardar mi ranking</button>
-      </div>
-    </section>
 
     <ol id="podio" class="podio" aria-label="El podio"></ol>
     <ol id="lista" class="lista" aria-label="El resto del ranking"></ol>

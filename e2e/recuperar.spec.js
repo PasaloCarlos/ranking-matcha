@@ -19,7 +19,7 @@ test("recuperar todo pegando el enlace en un teléfono nuevo", async ({ page }) 
   const nube = await montaNube(page, { lugares, fotos });
 
   await page.getByRole("button", { name: "Conectar" }).click();
-  await page.getByLabel("Pega aquí el enlace que te mandó Carlos").fill(enlaceDeConexion("https://pasalocarlos.github.io/ranking-matcha/", URL_FALSA, "k1"));
+  await page.getByLabel("Enlace de conexión").fill(enlaceDeConexion("https://pasalocarlos.github.io/ranking-matcha/", URL_FALSA, "k1"));
   await page.locator("#conectar").getByRole("button", { name: "Conectar" }).click();
 
   await expect(page.locator("#podio .p")).toHaveCount(3);

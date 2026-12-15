@@ -16,18 +16,6 @@ test("con una nube que ya funcionó, perder la señal es «sin subir», no error
   await expect(page.locator("#estado")).toHaveText("1 cambio sin subir");
 });
 
-test("conectada pero sin haber bajado la nube, no invita a pegar la nota (duplicaría su ranking)", async ({ page }) => {
-  const enLaNube = lugaresDePrueba(["Matcha Uno", "Café Ejemplo"]);
-  const nube = await montaNube(page, { lugares: enLaNube, falla: "red" });
-  await siembra(page, { lugares: [], conexion: CONEXION_FALSA, nubeProbada: true });
-  await page.waitForTimeout(800);
-  await expect(page.locator("#vacio")).toBeHidden();
-  nube.falla = null;
-  await page.reload();
-  await expect(page.locator("#podio .p .nom")).toHaveText(["Matcha Uno", "Café Ejemplo"]);
-  await expect(page.locator("#vacio")).toBeHidden();
-});
-
 test("un cambio viejo en la cola no pisa una versión más nueva de la nube", async ({ page }) => {
   const [viejo] = lugaresDePrueba(["Nombre Viejo"]);
   const nuevo = { ...viejo, nombre: "Nombre Nuevo", modificado: "2026-12-10T10:00:00.000Z" };

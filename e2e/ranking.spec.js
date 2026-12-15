@@ -50,7 +50,6 @@ test("podio incompleto: 0, 1 o 2 lugares no dejan huecos ni sótano", async ({ p
   await expect(page.locator("#podio .p")).toHaveCount(2);
   await expect(page.locator("#sotano")).toBeHidden();
   await siembra(page, { lugares: [] });
-  await expect(page.locator("#vacio")).toContainText("Pega tu lista de Notas para empezar");
   await expect(page.locator("#podio .p")).toHaveCount(0);
   await expect(page.locator("#sotano")).toBeHidden();
   expect(errores).toEqual([]);
@@ -75,7 +74,7 @@ test("la pantalla «Conectar» acepta el enlace pegado y rechaza lo que no sirve
   await montaNube(page);
   await siembra(page, { lugares: lugaresDePrueba(CINCO) });
   await page.getByRole("button", { name: "Conectar" }).click();
-  const campo = page.getByLabel("Pega aquí el enlace que te mandó Carlos");
+  const campo = page.getByLabel("Enlace de conexión");
   await campo.fill("esto no es un enlace");
   await page.locator("#conectar").getByRole("button", { name: "Conectar" }).click();
   await expect(page.locator("#conectar-error")).toHaveText("Ese enlace no sirve. Pídele a Carlos que te lo mande otra vez.");
@@ -161,13 +160,13 @@ test("a 320 px con un nombre larguísimo no se sale de la pantalla", async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-for (const ancho of [390, 1366]) {
-  test(`a ${ancho} px el botón «⋯» no tapa la luna`, async ({ page }) => {
-    await page.setViewportSize({ width: ancho, height: 800 });
-    await siembra(page, { lugares: lugaresDePrueba(CINCO) });
-    const a = await page.locator(".luna").boundingBox();
-    const b = await page.getByRole("button", { name: "Más opciones" }).boundingBox();
-    const seTocan = a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-    expect(seTocan).toBe(false);
-  });
-}
+test("no queda nada de pegar la lista de Notas ni el texto del enlace", async ({ page }) => {
+  await siembra(page, { lugares: [] });
+  await expect(page.locator("body")).not.toContainText("Pega tu lista");
+  await expect(page.locator("body")).not.toContainText("Notas");
+  await expect(page.getByRole("button", { name: /Pegar/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Más opciones" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Conectar" }).click();
+  await expect(page.locator("#conectar")).not.toContainText("Pega aquí el enlace que te mandó Carlos");
+  await expect(page.getByLabel("Enlace de conexión")).toBeVisible();
+});
