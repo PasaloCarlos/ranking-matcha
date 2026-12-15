@@ -77,7 +77,7 @@ test("la pantalla «Conectar» acepta el enlace pegado y rechaza lo que no sirve
   const campo = page.getByLabel("Enlace de conexión");
   await campo.fill("esto no es un enlace");
   await page.locator("#conectar").getByRole("button", { name: "Conectar" }).click();
-  await expect(page.locator("#conectar-error")).toHaveText("Ese enlace no sirve. Pídele a Carlos que te lo mande otra vez.");
+  await expect(page.locator("#conectar-error")).toHaveText("Ese enlace no sirve. Revisa que lo copiaste completo.");
   await campo.fill("  " + enlaceDeConexion("https://pasalocarlos.github.io/ranking-matcha/", URL_FALSA, "k1") + "\n");
   await page.locator("#conectar").getByRole("button", { name: "Conectar" }).click();
   await expect(estado(page)).toHaveText("Guardado ✓");

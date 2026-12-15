@@ -248,7 +248,7 @@ $("#conectar-cancelar").addEventListener("click", () => { $("#conectar").hidden 
 $("#conectar-ok").addEventListener("click", () => {
   const conexion = leeConexion($("#enlace").value);
   if (!conexion) {
-    $("#conectar-error").textContent = "Ese enlace no sirve. Pídele a Carlos que te lo mande otra vez.";
+    $("#conectar-error").textContent = "Ese enlace no sirve. Revisa que lo copiaste completo.";
     return;
   }
   $("#enlace").value = "";
