@@ -66,6 +66,7 @@ test("abrir el enlace de conexión conecta, borra el # y sube lo que había", as
   await page.goto(enlaceDeConexion("./", URL_FALSA, "k1"));
   await expect(estado(page)).toHaveText("Guardado ✓");
   expect(page.url()).not.toContain("#");
+  await expect(page.locator("#aviso")).toHaveText("Listo");
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("rm:conexion")))).toEqual(CONEXION_FALSA);
   expect(nube.lugares.size).toBe(5);
 });

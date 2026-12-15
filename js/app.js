@@ -227,10 +227,7 @@ function conectaDesdeLaDireccion() {
   if (!conexion) return;
   history.replaceState(null, "", location.pathname + location.search);
   conecta(conexion);
-  const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-  avisa(instalada
-    ? "Listo: tu ranking ya se guarda en la nube."
-    : "Listo: tu ranking ya se guarda en la nube. Ahora ponla en tu pantalla de inicio: Compartir → Añadir a pantalla de inicio.");
+  avisa("Listo");
 }
 
 function avisa(texto) {

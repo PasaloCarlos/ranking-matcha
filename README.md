@@ -34,7 +34,7 @@ Si editas el Sheet a mano, el script le pone la hora a esa fila (columna `modifi
 
 ## Para ella
 
-1. Abre en **Safari** el enlace que te mandó Carlos. Arriba debe decir «Listo: tu ranking ya se guarda en la nube».
+1. Abre en **Safari** el enlace que te mandó Carlos. Arriba debe decir «Listo».
 2. Toca **Compartir → Añadir a pantalla de inicio**. Desde ahí úsala siempre, con el ícono del gato.
 3. Si al abrirla desde el ícono dice «Sin conectar», toca **Conectar** y pega el mismo enlace. Solo hace falta una vez.
 4. Para añadir tus lugares, toca **+ Añadir**. Ponle el nombre, el pueblo y en qué posición va.
